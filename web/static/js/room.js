@@ -216,7 +216,9 @@
   let speakerSwitchAt = 0;
   let knownScreens = new Set();  // to announce "X started sharing"
   const saveLay = () => store.set('hudd.layout', lay);
-  const narrow = () => window.matchMedia('(max-width: 760px)').matches;
+  // phone layout: narrow screens, and phones held sideways (little height)
+  const narrow = () => window.matchMedia('(max-width: 760px), (max-height: 500px)').matches;
+  const landscapePhone = () => window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
 
   function tileEntries() {
     const out = [];
@@ -292,11 +294,12 @@
     const grid = $('grid'), sv = $('speakerView'), mainArea = $('mainArea'), strip = $('strip');
     grid.classList.toggle('hidden', speakerMode);
     sv.classList.toggle('hidden', !speakerMode);
-    const pos = narrow() ? 'bottom' : lay.strip;
+    // phone upright: thumbnails below; phone sideways: on the right and narrow, so the shared screen / video gets the full height
+    const pos = landscapePhone() ? 'right' : narrow() ? 'bottom' : lay.strip;
     sv.classList.toggle('pos-right', pos === 'right');
     sv.classList.toggle('pos-bottom', pos === 'bottom');
     sv.classList.toggle('strip-hidden', !!lay.hideStrip);
-    sv.style.setProperty('--strip-w', lay.stripW + 'px');
+    sv.style.setProperty('--strip-w', (landscapePhone() ? Math.min(lay.stripW, Math.round(innerWidth * 0.24)) : lay.stripW) + 'px');
     sv.style.setProperty('--strip-h', lay.stripH + 'px');
 
     const place = (container, el, idx) => { if (container.children[idx] !== el) container.insertBefore(el, container.children[idx] || null); };
