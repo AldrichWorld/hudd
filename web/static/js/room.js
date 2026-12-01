@@ -363,6 +363,25 @@
   $('layHideStrip').onchange = (ev) => { lay.hideStrip = ev.target.checked; saveLay(); renderGrid(); };
   $('layHideSelf').onchange = (ev) => { lay.hideSelf = ev.target.checked; saveLay(); renderGrid(); };
   window.addEventListener('resize', () => renderGrid());
+  // Android: after the phone is turned, Chrome sometimes keeps sending the camera picture in the orientation it
+  // started with (others see the person sideways or tall). Reopen the camera after the screen turns, so it captures
+  // in the new orientation (iPhones handle this by themselves).
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const orientNow = () => (screen.orientation && screen.orientation.type ? screen.orientation.type.split('-')[0] : (innerWidth > innerHeight ? 'landscape' : 'portrait'));
+  let lastOrient = orientNow(), orientTimer = 0;
+  async function reopenCamera() {
+    if (previewTrack) { try { await previewTrack.restartTrack(); } catch {} }
+    const pub = room && room.localParticipant && room.localParticipant.getTrackPublication(LK.Track.Source.Camera);
+    if (pub && pub.track && !pub.isMuted) { try { await pub.track.restartTrack(); } catch {} }
+  }
+  function onOrientation() {
+    const o = orientNow();
+    if (!isAndroid || o === lastOrient) return;
+    lastOrient = o;
+    clearTimeout(orientTimer); orientTimer = setTimeout(reopenCamera, 500);   // wait for the turn to finish
+  }
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', onOrientation);
+  else window.addEventListener('orientationchange', onOrientation);
 
   /* ---------- drag the divider to resize the thumbnail strip ---------- */
   (() => {

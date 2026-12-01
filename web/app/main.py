@@ -207,7 +207,7 @@ async def manifest():
     icon = lambda f: f"/static/brand/app/{f}?v={BUILD_ID}"
     data = {
         "id": "/", "name": settings.app_name, "short_name": settings.app_name, "description": "Video meetings in your browser",
-        "start_url": "/?source=pwa", "scope": "/", "display": "standalone", "background_color": "#061a13", "theme_color": "#061a13",
+        "start_url": "/?source=pwa", "scope": "/", "display": "standalone", "orientation": "any", "background_color": "#061a13", "theme_color": "#061a13",
         "icons": [
             {"src": icon("icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
             {"src": icon("icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},

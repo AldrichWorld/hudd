@@ -1,7 +1,8 @@
 """Phones held sideways: the shared screen gets the room it needs.
 A desktop host shares their screen; phones join upright and sideways (iPhone 13, iPhone 14 Pro Max).
 Sideways, the shared screen fills most of the height and width (thumbnails go to a narrow column on the right,
-the members panel starts closed); upright, the layout is unchanged (thumbnails below)."""
+the members panel starts closed); upright, the layout is unchanged (thumbnails below).
+An Android phone that is turned reopens its camera, so it captures in the new orientation."""
 import asyncio
 import os
 from playwright.async_api import async_playwright
@@ -38,6 +39,22 @@ async def main():
                 assert t[3] >= 0.45 * H and t[2] >= 0.9 * W, (name, t, W, H)
             print(f"{name} {W}x{H}: shared screen {round(t[2])}x{round(t[3])}")
             await p.context.close()
+        # Android phone turned sideways: the camera is reopened (it would otherwise keep the upright picture)
+        dev = dict(pw.devices["Pixel 7"]); dev.pop("default_browser_type", None)
+        c = await b.new_context(permissions=["camera", "microphone"], **dev)
+        await c.add_init_script("""try{const v=JSON.stringify({mic:false,cam:true});localStorage.setItem('lkm.devicePrefs',v);localStorage.setItem('hudd.devicePrefs',v)}catch(e){}
+          addEventListener('DOMContentLoaded', () => { const P = window.LivekitClient.LocalVideoTrack.prototype, r = P.restartTrack;
+            window.__restarts = 0; P.restartTrack = function (...a) { window.__restarts++; return r.apply(this, a); }; });""")
+        p = await c.new_page()
+        await p.goto(f"{BASE}/r/{code}"); await p.fill("#pjNick", "Droid"); await p.click("#pjBtn"); await p.wait_for_selector("#meeting:not(.hidden)")
+        await p.wait_for_function("document.querySelector('.tile.local video') && document.querySelector('.tile.local video').videoWidth > 0", timeout=20000)
+        before = await p.evaluate("window.__restarts")
+        await p.set_viewport_size({"width": dev["viewport"]["height"], "height": dev["viewport"]["width"]})
+        await p.evaluate("screen.orientation && screen.orientation.dispatchEvent(new Event('change'))")
+        await p.wait_for_function(f"window.__restarts > {before}", timeout=5000)
+        await p.wait_for_function("document.querySelector('.tile.local video').videoWidth > 0", timeout=10000)
+        print("Android turned sideways: camera reopened, still sending")
+        await c.close()
         await b.close()
     print("LANDSCAPE OK")
 
