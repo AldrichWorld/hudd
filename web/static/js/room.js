@@ -251,6 +251,12 @@
       <div class="name"><span class="mic"></span><span class="n"></span></div>
       <div class="tile-act"><button class="b-pin"><svg><use href="#i-pin"/></svg></button><button class="b-full"><svg><use href="#i-full"/></svg></button></div>`;
     const t = { el, video: el.querySelector('video'), track: null, key };
+    // Meeting video is live and must not stay paused: the iPhone full-screen player has a pause button, and after
+    // leaving full screen the picture stayed frozen with nothing to resume it (the sound, a separate element, kept
+    // playing). So a paused picture resumes at once, and leaving full screen makes sure it plays.
+    const resume = () => { if (t.track && t.video.srcObject && !document.hidden) t.video.play().catch(() => {}); };
+    t.video.addEventListener('pause', resume);
+    t.video.addEventListener('webkitendfullscreen', resume);
     el.querySelector('.b-pin').onclick = (ev) => { ev.stopPropagation(); togglePin(key); };
     el.querySelector('.b-full').onclick = (ev) => { ev.stopPropagation(); fullscreen(t); };
     el.ondblclick = () => fullscreen(t);

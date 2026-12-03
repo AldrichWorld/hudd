@@ -2,6 +2,7 @@
 A desktop host shares their screen; phones join upright and sideways (iPhone 13, iPhone 14 Pro Max).
 Sideways, the shared screen fills most of the height and width (thumbnails go to a narrow column on the right,
 the members panel starts closed); upright, the layout is unchanged (thumbnails below).
+A paused picture (the iPhone full-screen player has a pause button) resumes by itself.
 An Android phone that is turned reopens its camera, so it captures in the new orientation."""
 import asyncio
 import os
@@ -38,6 +39,11 @@ async def main():
             else:
                 assert t[3] >= 0.45 * H and t[2] >= 0.9 * W, (name, t, W, H)
             print(f"{name} {W}x{H}: shared screen {round(t[2])}x{round(t[3])}")
+            if name == "iPhone 13":
+                # the iPhone full-screen player can pause the picture; live video resumes by itself
+                await p.evaluate("document.querySelector('.tile.screen video').pause()")
+                await p.wait_for_function("!document.querySelector('.tile.screen video').paused", timeout=3000)
+                print("paused shared screen resumes by itself")
             await p.context.close()
         # Android phone turned sideways: the camera is reopened (it would otherwise keep the upright picture)
         dev = dict(pw.devices["Pixel 7"]); dev.pop("default_browser_type", None)
