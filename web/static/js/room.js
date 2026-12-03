@@ -141,6 +141,17 @@
     if (info.role === 'owner' && info.room.password) { const hp = store.get('hudd.hostPwd', {}); hp[code] = info.room.password; store.set('hudd.hostPwd', hp); }
     room = new LK.Room({ adaptiveStream: true, dynacast: true });
     bindRoomEvents();
+    // A share that started without sound ("Also share tab audio" / "Share system audio" left off): say how to include it
+    room.on(LK.RoomEvent.LocalTrackPublished, (pub) => {
+      if (pub.source !== LK.Track.Source.ScreenShare) return;
+      setTimeout(() => {
+        const lp = room && room.localParticipant;
+        if (!lp || !lp.isScreenShareEnabled || lp.getTrackPublication(LK.Track.Source.ScreenShareAudio)) return;
+        let surface = '';
+        try { surface = pub.track.mediaStreamTrack.getSettings().displaySurface || ''; } catch {}
+        toast(t(surface === 'browser' ? 'share.noAudioTab' : 'share.noAudioSys'), 9000);
+      }, 2000);
+    });
     const lkUrl = info.livekit_url || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
     await room.connect(lkUrl, info.token);
     try { await room.startAudio(); } catch {}

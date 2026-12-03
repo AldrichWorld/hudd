@@ -14,7 +14,7 @@ from playwright.async_api import async_playwright
 BASE = os.getenv("BASE_URL", "http://127.0.0.1:8000")
 ARGS = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required",
         "--auto-select-desktop-capture-source=Entire screen", "--enable-usermedia-screen-capturing"]
-PCS = "window.__gdm=[];if(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia){const _g=navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getDisplayMedia=(o)=>{window.__gdm.push(JSON.stringify(o));return _g(o)}};window.__pcs=[];const _PC=RTCPeerConnection;window.RTCPeerConnection=function(...a){const p=new _PC(...a);__pcs.push(p);return p};RTCPeerConnection.prototype=_PC.prototype;"
+PCS = "window.__gdm=[];if(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia){const _g=navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getDisplayMedia=async(o)=>{window.__gdm.push(JSON.stringify(o));const s=await _g(o);if(window.__noAudio)s.getAudioTracks().forEach(t=>{t.stop();s.removeTrack(t)});return s}};window.__pcs=[];const _PC=RTCPeerConnection;window.RTCPeerConnection=function(...a){const p=new _PC(...a);__pcs.push(p);return p};RTCPeerConnection.prototype=_PC.prototype;"
 TILES = "() => [...document.querySelectorAll('.tile')].map(t => ({ n: t.querySelector('.n').textContent, w: t.querySelector('video').videoWidth, screen: t.classList.contains('screen') }))"
 
 
@@ -84,6 +84,12 @@ async def main():
         gdm = await a.evaluate("window.__gdm[window.__gdm.length - 1]")
         assert '"echoCancellation":false' in gdm and '"autoGainControl":false' in gdm and '"systemAudio":"include"' in gdm, gdm
         await a.wait_for_function("__pcs.flatMap(pc => pc.getSenders()).some(s => s.track && s.track.kind === 'audio' && s.track.readyState === 'live' && s.track.getSettings().echoCancellation === false)", timeout=10000)   # the shared sound is published, unprocessed
+        # a share without sound (audio switch left off in the picker): the sharer is told how to include it
+        await a.click("#cScreen"); await a.wait_for_function("!document.getElementById('cScreen').classList.contains('on-accent')")
+        await a.evaluate("window.__noAudio = true")
+        await a.click("#cScreen")
+        await a.wait_for_function("[...document.querySelectorAll('.toast')].some(t => t.textContent === I18N.t('share.noAudioSys'))", timeout=10000)
+        await a.evaluate("window.__noAudio = false")
         await a.click("#cScreen"); await until(g, "!document.querySelector('.tile.screen')")
         print("5 screen sharing reaches the guest in the speaker view, with a 1 s receive buffer")
 
