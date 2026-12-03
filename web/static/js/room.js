@@ -257,6 +257,9 @@
     const resume = () => { if (t.track && t.video.srcObject && !document.hidden) t.video.play().catch(() => {}); };
     t.video.addEventListener('pause', resume);
     t.video.addEventListener('webkitendfullscreen', resume);
+    // The picture element carries no sound (the sound has its own audio element) and must stay muted: the iPhone
+    // full-screen speaker button unmutes it, and iOS then refuses to resume an unmuted picture without a tap, so it froze.
+    t.video.addEventListener('volumechange', () => { if (!t.video.muted) t.video.muted = true; });
     el.querySelector('.b-pin').onclick = (ev) => { ev.stopPropagation(); togglePin(key); };
     el.querySelector('.b-full').onclick = (ev) => { ev.stopPropagation(); fullscreen(t); };
     el.ondblclick = () => fullscreen(t);

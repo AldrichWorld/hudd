@@ -43,7 +43,10 @@ async def main():
                 # the iPhone full-screen player can pause the picture; live video resumes by itself
                 await p.evaluate("document.querySelector('.tile.screen video').pause()")
                 await p.wait_for_function("!document.querySelector('.tile.screen video').paused", timeout=3000)
-                print("paused shared screen resumes by itself")
+                # its speaker button unmutes the picture element (which carries no sound): it goes back to muted
+                await p.evaluate("document.querySelector('.tile.screen video').muted = false")
+                await p.wait_for_function("document.querySelector('.tile.screen video').muted", timeout=3000)
+                print("paused shared screen resumes by itself; an unmuted picture goes back to muted")
             await p.context.close()
         # Android phone turned sideways: the camera is reopened (it would otherwise keep the upright picture)
         dev = dict(pw.devices["Pixel 7"]); dev.pop("default_browser_type", None)
