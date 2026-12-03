@@ -14,7 +14,7 @@ from playwright.async_api import async_playwright
 BASE = os.getenv("BASE_URL", "http://127.0.0.1:8000")
 ARGS = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required",
         "--auto-select-desktop-capture-source=Entire screen", "--enable-usermedia-screen-capturing"]
-PCS = "window.__pcs=[];const _PC=RTCPeerConnection;window.RTCPeerConnection=function(...a){const p=new _PC(...a);__pcs.push(p);return p};RTCPeerConnection.prototype=_PC.prototype;"
+PCS = "window.__gdm=[];if(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia){const _g=navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getDisplayMedia=(o)=>{window.__gdm.push(JSON.stringify(o));return _g(o)}};window.__pcs=[];const _PC=RTCPeerConnection;window.RTCPeerConnection=function(...a){const p=new _PC(...a);__pcs.push(p);return p};RTCPeerConnection.prototype=_PC.prototype;"
 TILES = "() => [...document.querySelectorAll('.tile')].map(t => ({ n: t.querySelector('.n').textContent, w: t.querySelector('video').videoWidth, screen: t.classList.contains('screen') }))"
 
 
@@ -80,6 +80,10 @@ async def main():
         assert await g.is_visible("#speakerView")   # auto layout switches to the speaker view
         bufs = await g.evaluate("__pcs.flatMap(pc => pc.getReceivers()).filter(r => r.track && r.track.kind === 'video').map(r => r.jitterBufferTarget ?? null)")
         assert 1000 in bufs, bufs
+        # the share asks for the sound too (tab audio / system audio), unprocessed; published as stereo music when there is sound
+        gdm = await a.evaluate("window.__gdm[window.__gdm.length - 1]")
+        assert '"echoCancellation":false' in gdm and '"autoGainControl":false' in gdm and '"systemAudio":"include"' in gdm, gdm
+        await a.wait_for_function("__pcs.flatMap(pc => pc.getSenders()).some(s => s.track && s.track.kind === 'audio' && s.track.readyState === 'live' && s.track.getSettings().echoCancellation === false)", timeout=10000)   # the shared sound is published, unprocessed
         await a.click("#cScreen"); await until(g, "!document.querySelector('.tile.screen')")
         print("5 screen sharing reaches the guest in the speaker view, with a 1 s receive buffer")
 

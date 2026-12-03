@@ -492,7 +492,11 @@
        bitrate is usually low anyway.
      - When the sharer's own upload is tight, the screen gets priority over the camera. */
   const SCREEN_FPS = 10;
-  const SCREEN_CAPTURE = { resolution: { width: 1920, height: 1080, frameRate: SCREEN_FPS }, contentHint: 'detail' };
+    // Share the sound too: Chrome/Edge offer "Also share tab audio" for a tab, and system audio for the whole screen on
+  // Windows (browsers can't capture a single window's sound). No echo cancellation / noise suppression / auto gain,
+  // so music and video sound stay as they are; the sharer still hears it locally.
+  const SCREEN_CAPTURE = { resolution: { width: 1920, height: 1080, frameRate: SCREEN_FPS }, contentHint: 'detail',
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false }, systemAudio: 'include' };
   const SCREEN_PUBLISH = {
     screenShareEncoding: { maxBitrate: 2_500_000, maxFramerate: SCREEN_FPS, priority: 'high' },
     simulcast: false,
@@ -500,6 +504,8 @@
     // can drop frames instead of freezing. Viewers who can't decode VP9 get a VP8 copy (backupCodec), encoded only when needed.
     videoCodec: 'vp9', backupCodec: true,
     degradationPreference: 'maintain-resolution',
+    // shared sound: stereo, 128 kbps music quality, no DTX (it would cut quiet passages of music)
+    audioPreset: LK.AudioPresets.musicHighQualityStereo, forceStereo: true, dtx: false,
   };
   $('cScreen').onclick = async () => {
     const on = !room.localParticipant.isScreenShareEnabled;
