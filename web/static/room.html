@@ -84,7 +84,7 @@
         <div class="lay-tip" data-i18n="lay.tip"></div>
       </div>
     </div>
-    <button class="btn secondary" id="mInvite" style="padding:6px 12px"><svg width="16" height="16"><use href="#i-link"/></svg><span class="lbl-l" data-i18n="m.invite"></span></button>
+    <button class="btn m-invite" id="mInvite" style="padding:6px 12px"><svg width="16" height="16"><use href="#i-link"/></svg><span data-i18n="m.inviteBtn"></span></button>
   </header>
   <div class="m-body" id="mBody">
     <main class="stage" id="stage">
@@ -93,6 +93,19 @@
         <div class="main-area" id="mainArea"></div>
         <div class="divider" id="divider" data-i18n-title="m.dragResize"></div>
         <div class="strip" id="strip"></div>
+      </div>
+      <!-- Alone in the meeting: a reminder to send the link out (on phones the button opens the system share sheet) -->
+      <div class="invite-wrap hidden" id="inviteCard">
+        <div class="modal invite-card" role="dialog" aria-labelledby="invTitle">
+          <button class="x" type="button" id="invClose" aria-label="Close">×</button>
+          <h3 id="invTitle" data-i18n="inv.title"></h3>
+          <p data-i18n="inv.sub"></p>
+          <div class="inv-link" id="invLink"></div>
+          <div class="inv-btns">
+            <button class="btn" type="button" id="invSend"><svg width="16" height="16"><use href="#i-link"/></svg><span id="invSendLbl"></span></button>
+            <button class="btn secondary" type="button" id="invCopy" data-i18n="inv.copyLink"></button>
+          </div>
+        </div>
       </div>
     </main>
     <aside class="panel">

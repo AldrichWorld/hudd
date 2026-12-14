@@ -27,5 +27,6 @@ if python -c "import playwright" 2>/dev/null; then
   python test_meeting.py
   python test_home.py
   python test_landscape.py
+  python test_invite.py
 fi
 echo "ALL TESTS PASSED"

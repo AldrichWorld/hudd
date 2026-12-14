@@ -461,3 +461,24 @@ html, body { overflow-x: hidden; }
   .stage { padding: 6px max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left)); }
   .toast-box { top: 48px; }
 }
+
+/* Invite button (top bar): label shown on phones too, in the accent colour */
+.m-top .m-invite { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+/* Invite card while you are alone: over the middle of the stage; the area around it stays clickable */
+.invite-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; z-index: 5; }
+.invite-wrap.hidden { display: none; }
+.modal.invite-card { position: relative; pointer-events: auto; max-width: 400px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
+.invite-card h3 { padding-right: 28px; }
+.invite-card p { margin-bottom: 14px; font-size: 14px; line-height: 1.5; }
+.invite-card .x { position: absolute; right: 12px; top: 10px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
+.invite-card .x:hover { background: var(--bg-3); color: var(--text); }
+.inv-link { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--accent); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; word-break: break-all; user-select: all; }
+.inv-btns { display: flex; gap: 10px; margin-top: 14px; }
+.inv-btns .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .modal.invite-card { padding: 14px 18px; }
+  .invite-card p { margin-bottom: 8px; }
+  .inv-btns { margin-top: 10px; }
+}
+/* Start-a-meeting dialog: under the button, "next: send the link to others" */
+.new-box .next-hint { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 10px; }

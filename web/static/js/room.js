@@ -168,7 +168,8 @@
     try { await room.localParticipant.setMicrophoneEnabled(prefs.mic); } catch (e) { toast(t('t.micErr', { err: e.message || e.name })); }
     try { await enableCamera(prefs.cam); } catch (e) { toast(t('t.camErr', { err: e.message || e.name })); }
     renderAll();
-    if (isOwnerRole()) toast(t('t.started'));
+    // no "meeting started" toast while the invite card is up (the card already says it)
+    if (isOwnerRole() && $('inviteCard').classList.contains('hidden')) toast(t('t.started'));
   }
 
   function bindRoomEvents() {
@@ -496,7 +497,7 @@
 
   function renderAll() {
     if (!room) return;
-    renderGrid(); renderMembers(); renderControls();
+    renderGrid(); renderMembers(); renderControls(); renderInviteCard();
   }
 
   /* ================= control bar ================= */
@@ -703,15 +704,45 @@
   };
   $('cPanel').onclick = () => setPanel(!panelOpen());
 
-  $('mInvite').onclick = async () => {
+  // Inviting: on a phone (touch screen with a system share sheet) the sheet opens, to send it by WhatsApp, Messenger,
+  // text and so on; on a computer the invitation is copied
+  const shareSheet = () => !!navigator.share && window.matchMedia('(pointer: coarse)').matches;
+  function inviteInfo() {
     const local = ['localhost', '127.0.0.1'].includes(location.hostname);
     const base = local && config.share_base ? config.share_base : location.origin;
     const pwd = hostLike() ? hostPwd() : '';
     const link = `${base}/r/${code}` + (pwd ? `?pwd=${encodeURIComponent(pwd)}` : '');
     const text = pwd ? t('invite.textPwd', { title: roomInfo.title, code: fmtCode(code), link, pwd })
       : t('invite.text', { title: roomInfo.title, code: fmtCode(code), link });
+    return { link, text };
+  }
+  async function sendInvite() {
+    const { link, text } = inviteInfo();
+    if (shareSheet()) {
+      try { await navigator.share({ title: roomInfo.title, text }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }  // cancelled by the user: nothing to do; other errors fall back to copying
+    }
     toast((await copy(text)) ? t('t.inviteCopied') : link, 4000);
+  }
+  $('mInvite').onclick = sendInvite;
+  $('invSend').onclick = sendInvite;
+  $('invCopy').onclick = async () => {
+    const { link } = inviteInfo();
+    toast((await copy(link)) ? t('t.linkCopied') : link, 4000);
   };
+
+  // Invite card: shown in the middle while you are alone; once someone has joined it goes away for good; it can be closed
+  let invClosed = false, invSeenOthers = false;
+  $('invClose').onclick = () => { invClosed = true; renderInviteCard(); };
+  function renderInviteCard() {
+    const alone = people().length <= 1;
+    if (!alone) invSeenOthers = true;
+    const on = alone && !invClosed && !invSeenOthers;
+    $('inviteCard').classList.toggle('hidden', !on);
+    if (!on) return;
+    $('invLink').textContent = inviteInfo().link;
+    $('invSendLbl').textContent = t(shareSheet() ? 'inv.send' : 'inv.copy');
+  }
 
   /* ================= leave / end ================= */
   // "Back" during a meeting: the host gets the leave dialog; others must press it twice (no accidental exits)
