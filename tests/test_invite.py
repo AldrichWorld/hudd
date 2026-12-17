@@ -22,7 +22,7 @@ CARD_ON = "!document.querySelector('#inviteCard').classList.contains('hidden')"
 async def start(p, name):
     await p.goto(BASE + "/"); await p.click("#newBtn"); await p.fill("#cNick", name)
     await p.click("#createBtn"); await p.wait_for_url("**/r/*")
-    await p.click("#pjBtn"); await p.wait_for_selector("#meeting:not(.hidden)")
+    await p.wait_for_selector("#meeting:not(.hidden)")
     return p.url.rsplit("/", 1)[1].split("?")[0]
 
 

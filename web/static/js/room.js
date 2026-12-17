@@ -6,6 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const show = (id) => {
     ['prejoin', 'meeting', 'ended'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+    $('autoJoin').classList.add('hidden');
     $('langFloat').classList.toggle('hidden', id === 'meeting');
     $('brandFloat').classList.toggle('hidden', id === 'meeting');
   };
@@ -52,9 +53,13 @@
   }
 
   /* ================= before joining ================= */
-  function setupPrejoin() {
-    show('prejoin');
+  function setupPrejoin(noAuto) {
     const pending = store.sget('hudd.join.' + code);
+    // The host who just started this meeting from the home page goes straight in (one click less; on phones the
+    // camera preview is not opened first). localStorage hudd.prejoin = always keeps the join page (tests, debugging)
+    let keepPrejoin = false; try { keepPrejoin = localStorage.getItem('hudd.prejoin') === 'always'; } catch {}
+    if (!noAuto && !keepPrejoin && pending && pending.role === 'owner') return autoJoin(pending);
+    show('prejoin');
     $('pjTitle').textContent = roomInfo.title;
     if (pending) {
       $('pjFields').classList.add('hidden');
@@ -97,6 +102,30 @@
         btn.disabled = false;
       }
     };
+  }
+
+  // Browsers play sound only after a click on the page: going straight in skips the "Join now" click, so the first tap unlocks it
+  document.addEventListener('pointerdown', function unlock() {
+    if (!room) return;
+    document.removeEventListener('pointerdown', unlock, true);
+    room.startAudio().catch(() => {});
+  }, true);
+
+  async function autoJoin(info) {
+    $('autoJoin').classList.remove('hidden');
+    store.sdel('hudd.join.' + code);
+    try {
+      await connect(info);
+    } catch (err) {
+      // could not connect: back to the join page (the token is still good) with the reason; "Join now" tries again
+      try { if (room) await room.disconnect(); } catch {}
+      room = null;
+      store.sset('hudd.join.' + code, info);
+      setupPrejoin(true);
+      $('pjErr').textContent = err.message || String(err);
+    } finally {
+      $('autoJoin').classList.add('hidden');
+    }
   }
 
   const hostLike = () => !!ownerKey;

@@ -20,7 +20,7 @@ async def main():
         a = await (await b.new_context(permissions=["camera", "microphone"], viewport={"width": 1280, "height": 800})).new_page()
         await a.goto(BASE + "/"); await a.click("#newBtn"); await a.fill("#cNick", "Ana")
         await a.click("#createBtn"); await a.wait_for_url("**/r/*"); code = a.url.rsplit("/", 1)[1]
-        await a.click("#pjBtn"); await a.wait_for_selector("#meeting:not(.hidden)")
+        await a.wait_for_selector("#meeting:not(.hidden)")
         await a.click("#cScreen")
         for name in ("iPhone 13 landscape", "iPhone 14 Pro Max landscape", "iPhone 13"):
             dev = dict(pw.devices[name]); dev.pop("default_browser_type", None)

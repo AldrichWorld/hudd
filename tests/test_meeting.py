@@ -39,11 +39,9 @@ async def main():
         await a.click("#cMore summary"); await a.fill("#cTitle", "Weekly sync"); await a.fill("#cRoomPass", "pw1")
         await a.click("#createBtn"); await a.wait_for_url("**/r/*")
         code = a.url.rsplit("/", 1)[1]
-        await a.wait_for_selector("#prejoin:not(.hidden)")
-        assert await a.is_hidden("#pjPassWrap") and "Ana" in await a.inner_text("#pjWho")   # host: no password box, joins as herself
-        await a.click("#pjBtn"); await a.wait_for_selector("#meeting:not(.hidden)")
+        await a.wait_for_selector("#meeting:not(.hidden)")      # the host goes straight in: no join page, no password asked
         assert await a.inner_text("#mTitle") == "Weekly sync" and "pw1" in await a.inner_text("#mCode"), await a.inner_text("#mCode")
-        print("1 host starts a meeting from the home page and is in it:", code)
+        print("1 host starts a meeting from the home page and goes straight in:", code)
 
         # 2
         await g.goto(f"{BASE}/r/{code}")

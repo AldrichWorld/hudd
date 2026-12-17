@@ -482,3 +482,7 @@ html, body { overflow-x: hidden; }
 }
 /* Start-a-meeting dialog: under the button, "next: send the link to others" */
 .new-box .next-hint { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 10px; }
+/* "Starting your meeting…" while the host who just started it goes straight in */
+.auto-join { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 15px; }
+.auto-join .aj-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: ajPulse 1s ease-in-out infinite; }
+@keyframes ajPulse { 50% { opacity: .25; transform: scale(.7); } }
